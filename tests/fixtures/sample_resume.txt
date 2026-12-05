@@ -1,0 +1,12 @@
+Jane Sample
+Skills: Python, FastAPI, Postgres, Docker, Redis, Git
+
+Projects
+Order Tracker - FastAPI + Postgres service for tracking orders; added Redis caching, cut p95 latency from 800ms to 120ms.
+Chat Moderator - Python bot using an LLM API to flag toxic messages; 92% precision on a labelled set.
+
+Experience
+Backend Intern, Widgets Inc (Jun-Aug 2025): built REST endpoints in Python, wrote Postgres migrations, added pytest coverage.
+
+Achievements
+- Top 5% on a competitive programming contest (Codeforces Div 2)

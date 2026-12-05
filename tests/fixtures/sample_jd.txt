@@ -1,0 +1,18 @@
+Acme Payments - Backend Engineer II (Fintech)
+
+About the role
+We build payment APIs used by thousands of merchants. You will design and own services that move money reliably.
+
+Responsibilities
+- Design and ship REST/gRPC services in Go or Python
+- Own data models and migrations in PostgreSQL
+- Improve reliability: on-call, observability, incident reviews
+- Work with Kafka-based event pipelines
+
+Requirements
+- 2-4 years of backend experience
+- Strong Python or Go, PostgreSQL, Kafka
+- System design fundamentals; experience with Kubernetes and AWS
+Nice to have
+- Experience with payments, ledgers or idempotency
+- Terraform
