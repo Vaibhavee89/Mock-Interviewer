@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Interviewer</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1b1f; --muted:#666; --card:#f5f5f7; --accent:#3b5bdb; --border:#d8d8de; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16161a; --fg:#ececf1; --muted:#9a9aa5; --card:#212127; --accent:#7c93ff; --border:#34343c; } }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; margin:0; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:1.4rem; } label { display:block; margin:14px 0 4px; font-weight:600; }
+  textarea,input[type=text],input[type=file] { width:100%; box-sizing:border-box; padding:8px; font:inherit; color:inherit;
+    background:var(--card); border:1px solid var(--border); border-radius:6px; }
+  textarea { min-height:110px; resize:vertical; }
+  button { margin-top:14px; padding:10px 18px; font:inherit; color:#fff; background:var(--accent); border:0; border-radius:6px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .muted { color:var(--muted); } .err { color:#d63a3a; }
+  .q { background:var(--card); border-left:4px solid var(--accent); padding:12px 14px; border-radius:6px; margin:12px 0; white-space:pre-wrap; }
+  pre.report { white-space:pre-wrap; background:var(--card); padding:14px; border-radius:6px; overflow-wrap:anywhere; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mock Interviewer</h1>
+
+  <form id="setup">
+    <label for="jd">Job description</label>
+    <textarea id="jd" required></textarea>
+    <label for="resume_file">Resume (PDF or text)</label>
+    <input type="file" id="resume_file" accept=".pdf,.txt">
+    <label for="resume_text">…or paste resume text</label>
+    <textarea id="resume_text"></textarea>
+    <label for="company">Company (optional, defaults to the JD)</label>
+    <input type="text" id="company">
+    <label><input type="checkbox" id="research" checked> Research the company on the web</label>
+    <button type="submit">Start interview</button>
+    <p id="setup-err" class="err"></p>
+  </form>
+
+  <section id="live" class="hidden">
+    <p id="progress" class="muted"></p>
+    <div id="question" class="q hidden"></div>
+    <form id="answer-form" class="hidden">
+      <textarea id="answer" placeholder="Your answer" required></textarea>
+      <button type="submit">Send answer</button>
+    </form>
+    <p id="wait" class="muted"></p>
+    <p id="err" class="err"></p>
+    <pre id="report" class="report hidden"></pre>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let jobId = null, timer = null, lastQuestion = null;
+
+$("setup").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("setup-err").textContent = "";
+  const fd = new FormData();
+  fd.append("jd", $("jd").value);
+  fd.append("company", $("company").value);
+  fd.append("research", $("research").checked);
+  fd.append("resume_text", $("resume_text").value);
+  if ($("resume_file").files[0]) fd.append("resume_file", $("resume_file").files[0]);
+  const r = await fetch("/api/jobs", { method: "POST", body: fd });
+  if (!r.ok) { $("setup-err").textContent = (await r.json()).detail || "Failed to start"; return; }
+  jobId = (await r.json()).id;
+  $("setup").classList.add("hidden");
+  $("live").classList.remove("hidden");
+  timer = setInterval(poll, 1000); poll();
+});
+
+$("answer-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const answer = $("answer").value;
+  $("answer-form").classList.add("hidden");
+  $("answer").value = "";
+  await fetch(`/api/jobs/${jobId}/answer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer }) });
+  poll();
+});
+
+async function poll() {
+  const s = await (await fetch(`/api/jobs/${jobId}`)).json();
+  $("progress").textContent = s.round_total ? `Round ${s.round_index} of ${s.round_total}: ${s.round_title}` : "";
+  $("err").textContent = s.error;
+  const waiting = s.status === "waiting_answer";
+  $("question").classList.toggle("hidden", !waiting);
+  $("answer-form").classList.toggle("hidden", !waiting);
+  $("wait").textContent = waiting ? "" : (s.status === "preparing" ? s.detail + "…" : s.status === "thinking" ? "Interviewer is thinking…" : "");
+  if (waiting && s.question !== lastQuestion) {
+    lastQuestion = s.question;
+    $("question").textContent = s.question;
+    $("answer").focus();
+  }
+  if (s.status === "done") {
+    clearInterval(timer);
+    $("report").textContent = await (await fetch(`/api/jobs/${jobId}/report`)).text();
+    $("report").classList.remove("hidden");
+  }
+  if (s.status === "error") clearInterval(timer);
+}
+</script>
+</body>
+</html>
